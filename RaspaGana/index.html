@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Raspa y Gana</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #e0eafc, #cfdef3);
+      background-image: radial-gradient(circle at 10% 10%, rgba(255,255,255,0.3) 0%, transparent 40%), 
+                        radial-gradient(circle at 90% 90%, rgba(255,255,255,0.3) 0%, transparent 40%);
+      position: relative;
+    }
+
+    .cuadro {
+      background-color: #f0b9fd;
+      color: white;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 300px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .pato-imagen {
+      width: 100px;
+      height: auto;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .raspa-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 20px;
+    }
+
+    .raspa-bloque {
+      background-color: #eaeff3;
+      width: 80px;
+      height: 80px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 36px;
+      transition: background-color 0.3s;
+      color: transparent;
+      user-select: none;
+    }
+
+    .raspa-bloque.revelado {
+      background-color: #ecf0f1;
+      color: #2c3e50;
+    }
+
+    .raspa-bloque.ganador {
+      background-color: #2ecc71;
+      color: white;
+    }
+
+    .raspa-bloque.perdedor {
+      background-color: #e74c3c;
+      color: white;
+    }
+
+    .mensaje {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+
+    /* Modal */
+    .modal {
+      display: none; /* oculto por defecto */
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background-color: white;
+      color: #2ecc71;
+      padding: 30px 40px;
+      border-radius: 15px;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="cuadro">
+    <img src="img/pato.jpg" alt="Pato feliz" class="pato-imagen" />
+    <h1>Loteria de Pato</h1>
+    <div class="raspa-container" id="tablero"></div>
+    <div class="mensaje" id="mensaje"></div>
+  </div>
+
+  <!-- Modal felicitación -->
+  <div class="modal" id="modalFelicitacion">
+    <div class="modal-content">
+      ¡Felicidades ganaste!, tu sorpresa son 25 dolares para que gastes en lo que quieras 🎉
+    </div>
+  </div>
+
+  <script>
+    const tablero = document.getElementById('tablero');
+    const mensaje = document.getElementById('mensaje');
+    const modal = document.getElementById('modalFelicitacion');
+    let juegoTerminado = false;
+    const totalBloques = 9;
+    let bloquesRaspados = new Array(9).fill(false);
+
+    // Elegir fila ganadora aleatoria
+    const filaGanadora = Math.floor(Math.random() * 3);
+    const filaGanadoraIndices = [
+      filaGanadora * 3,
+      filaGanadora * 3 + 1,
+      filaGanadora * 3 + 2
+    ];
+
+    // Crear bloques
+    for (let i = 0; i < totalBloques; i++) {
+      const bloque = document.createElement('div');
+      bloque.classList.add('raspa-bloque');
+      bloque.dataset.index = i;
+      tablero.appendChild(bloque);
+    }
+
+    const bloques = document.querySelectorAll('.raspa-bloque');
+
+    bloques.forEach((bloque, index) => {
+      bloque.addEventListener('click', () => {
+        if (juegoTerminado || bloquesRaspados[index]) return;
+
+        bloquesRaspados[index] = true;
+        bloque.classList.add('revelado');
+
+        const fila = Math.floor(index / 3);
+        const esGanadora = fila === filaGanadora;
+
+        // Mostrar pato o bomba
+        bloque.textContent = esGanadora ? '🦆' : '💣';
+
+        // Verificar fila completa
+        const filaIndices = [fila * 3, fila * 3 + 1, fila * 3 + 2];
+        const filaCompleta = filaIndices.every(i => bloquesRaspados[i]);
+
+        if (filaCompleta) {
+          juegoTerminado = true;
+
+          if (esGanadora) {
+            filaIndices.forEach(i => {
+              bloques[i].classList.add('ganador');
+            });
+            mensaje.textContent = '¡Ganaste con una fila de patos! 🦆🦆🦆';
+            // Mostrar modal felicitación
+            modal.style.display = 'flex';
+          } else {
+            filaIndices.forEach(i => {
+              bloques[i].classList.add('perdedor');
+            });
+            mensaje.textContent = '¡Esa no era la fila ganadora! 💣';
+          }
+        }
+      });
+    });
+
+    // Cerrar modal si quieres (por ejemplo clic afuera o con tecla ESC)
+    modal.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        modal.style.display = 'none';
+      }
+    });
+  </script>
+
+</body>
+</html>
